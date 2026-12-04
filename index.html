@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Моя Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: sans-serif; background: var(--tg-theme-bg-color, #ffffff); color: var(--tg-theme-text-color, #000000); padding: 16px; }
+  .card { background: var(--tg-theme-secondary-bg-color, #f2f2f2); padding: 16px; border-radius: 12px; margin-bottom: 16px; text-align: center; }
+  .balance { font-size: 28px; font-weight: bold; color: var(--tg-theme-hint-color, #444); }
+  button { width: 100%; padding: 14px; font-size: 18px; background: var(--tg-theme-button-color, #2481cc); color: white; border: none; border-radius: 10px; cursor: pointer; margin-bottom: 10px; }
+  button:active { opacity: 0.8; }
+  .result { margin-top: 12px; font-size: 18px; min-height: 24px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div style="font-size:20px; font-weight:bold;">🎰 Моя Mini App</div>
+    <div class="balance">Баланс (демо): 0 монет</div>
+  </div>
+
+  <button id="spinBtn">Крутить (демо)</button>
+  <button id="profileBtn">Профиль</button>
+
+  <div id="result" class="result"></div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const spinBtn = document.getElementById('spinBtn');
+    const profileBtn = document.getElementById('profileBtn');
+    const result = document.getElementById('result');
+
+    spinBtn.onclick = () => {
+      tg.HapticFeedback.impactOccurred('light');
+      const win = Math.random() > 0.5;
+      result.textContent = win ? '🎉 Вы выиграли (демо)!' : '😢 Попробуйте ещё раз';
+      result.style.color = win ? 'green' : 'red';
+    };
+
+    profileBtn.onclick = () => {
+      tg.MainButton.text = 'Открыть профиль';
+      tg.MainButton.show();
+    };
+
+    tg.MainButton.onClick(() => {
+      tg.sendData('profile');
+      tg.MainButton.hide();
+    });
+  </script>
+</body>
+</html>
