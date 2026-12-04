@@ -2,55 +2,512 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Моя Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: sans-serif; background: var(--tg-theme-bg-color, #ffffff); color: var(--tg-theme-text-color, #000000); padding: 16px; }
-  .card { background: var(--tg-theme-secondary-bg-color, #f2f2f2); padding: 16px; border-radius: 12px; margin-bottom: 16px; text-align: center; }
-  .balance { font-size: 28px; font-weight: bold; color: var(--tg-theme-hint-color, #444); }
-  button { width: 100%; padding: 14px; font-size: 18px; background: var(--tg-theme-button-color, #2481cc); color: white; border: none; border-radius: 10px; cursor: pointer; margin-bottom: 10px; }
-  button:active { opacity: 0.8; }
-  .result { margin-top: 12px; font-size: 18px; min-height: 24px; }
+  :root {
+    --tg-bg: var(--tg-theme-bg-color, #ffffff);
+    --tg-text: var(--tg-theme-text-color, #000000);
+    --tg-hint: var(--tg-theme-hint-color, #666666);
+    --tg-button: var(--tg-theme-button-color, #2481cc);
+    --tg-button-text: var(--tg-theme-button-text-color, #ffffff);
+    --tg-secondary-bg: var(--tg-theme-secondary-bg-color, #f2f2f2);
+    --accent: #6366f1;
+    --accent-glow: rgba(99, 102, 241, 0.4);
+    --success: #10b981;
+    --danger: #ef4444;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: var(--tg-bg);
+    color: var(--tg-text);
+    padding: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Декоративный фон (без тяжёлых картинок) */
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background:
+      radial-gradient(circle at 20% 30%, var(--accent-glow) 0%, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(16, 185, 129, 0.2) 0%, transparent 40%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* Верхняя карточка с балансом */
+  .header-card {
+    background: var(--tg-secondary-bg);
+    border-radius: 20px;
+    padding: 20px 16px;
+    margin: 12px 16px;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    border: 1px solid rgba(0,0,0,0.04);
+  }
+
+  .app-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    letter-spacing: -0.5px;
+  }
+
+  .balance-box {
+    background: var(--tg-bg);
+    border: 2px solid var(--tg-button);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: inline-block;
+    box-shadow: 0 0 0 0 var(--accent-glow);
+    animation: pulse-border 2s infinite;
+  }
+
+  @keyframes pulse-border {
+    0% { box-shadow: 0 0 0 0 var(--accent-glow); }
+    50% { box-shadow: 0 0 0 6px var(--accent-glow); }
+    100% { box-shadow: 0 0 0 0 var(--accent-glow); }
+  }
+
+  .balance-label {
+    font-size: 13px;
+    color: var(--tg-hint);
+    margin-bottom: 4px;
+  }
+
+  .balance-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--tg-text);
+  }
+
+  /* Кнопки */
+  .btn-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 16px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 16px 20px;
+    font-size: 17px;
+    font-weight: 600;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--tg-button), #1d6fb5);
+    color: var(--tg-button-text);
+    box-shadow: 0 4px 14px rgba(36, 129, 204, 0.35);
+    transition: all 0.15s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn:active {
+    transform: scale(0.98);
+    box-shadow: 0 2px 8px rgba(36, 129, 204, 0.25);
+  }
+
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-secondary {
+    background: var(--tg-secondary-bg);
+    color: var(--tg-text);
+    border: 1px solid rgba(0,0,0,0.1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  /* Игровая зона */
+  .game-zone {
+    margin: 0 16px 24px;
+    text-align: center;
+  }
+
+  .slot-machine {
+    display: inline-block;
+    perspective: 1000px;
+    min-height: 120px;
+  }
+
+  .reel {
+    display: inline-block;
+    width: 64px;
+    height: 64px;
+    margin: 0 4px;
+    background: var(--tg-secondary-bg);
+    border: 2px solid rgba(0,0,0,0.08);
+    border-radius: 14px;
+    font-size: 36px;
+    line-height: 60px;
+    font-weight: 800;
+    color: var(--tg-text);
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.06);
+    transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .reel.spinning {
+    animation: spin 0.5s ease-in-out infinite;
+  }
+
+  @keyframes spin {
+    0% { transform: rotateX(0deg); }
+    100% { transform: rotateX(360deg); }
+  }
+
+  .result-text {
+    margin-top: 16px;
+    font-size: 18px;
+    font-weight: 700;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .result-text.win { color: var(--success); }
+  .result-text.lose { color: var(--danger); }
+
+  /* История */
+  .history-section {
+    margin: 0 16px 24px;
+  }
+
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--tg-hint);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--tg-secondary-bg);
+    border-radius: 12px;
+    font-size: 14px;
+    border: 1px solid rgba(0,0,0,0.03);
+  }
+
+  .history-item.win .history-amount { color: var(--success); font-weight: 700; }
+  .history-item.lose .history-amount { color: var(--danger); font-weight: 700; }
+
+  /* Модальное окно профиля */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .overlay.open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+  }
+
+  .modal {
+    background: var(--tg-secondary-bg);
+    width: 92%;
+    max-width: 380px;
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    border: 1px solid rgba(0,0,0,0.08);
+    animation: modal-up 0.3s ease;
+  }
+
+  @keyframes modal-up {
+    from { transform: translateY(30px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .modal-title {
+    font-size: 19px;
+    font-weight: 700;
+  }
+
+  .close-btn {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: var(--tg-hint);
+    padding: 4px;
+    line-height: 1;
+  }
+
+  .profile-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+    font-size: 15px;
+  }
+
+  .profile-row:last-child { border-bottom: none; }
+
+  .profile-label { color: var(--tg-hint); }
+  .profile-value { font-weight: 600; }
+
+  /* Утилиты */
+  .hidden { display: none !important; }
+  .text-center { text-align: center; }
+  .mt-16 { margin-top: 16px; }
+
+  /* Мобильная адаптация */
+  @media (max-width: 375px) {
+    .balance-value { font-size: 24px; }
+    .reel { width: 56px; height: 56px; line-height: 52px; font-size: 30px; }
+  }
 </style>
 </head>
 <body>
-  <div class="card">
-    <div style="font-size:20px; font-weight:bold;">🎰 Моя Mini App</div>
-    <div class="balance">Баланс (демо): 0 монет</div>
+
+  <!-- Верхняя карточка -->
+  <div class="header-card">
+    <div class="app-title">🎰 Моя Mini App</div>
+    <div class="balance-box">
+      <div class="balance-label">Баланс (демо)</div>
+      <div class="balance-value" id="balance">1000 монет</div>
+    </div>
   </div>
 
-  <button id="spinBtn">Крутить (демо)</button>
-  <button id="profileBtn">Профиль</button>
+  <!-- Кнопки действий -->
+  <div class="btn-row">
+    <button class="btn" id="spinBtn">Крутить</button>
+    <button class="btn btn-secondary" id="profileBtn">Профиль</button>
+  </div>
 
-  <div id="result" class="result"></div>
+  <!-- Игровая зона -->
+  <div class="game-zone">
+    <div class="slot-machine">
+      <div class="reel" id="r1">🍒</div>
+      <div class="reel" id="r2">🍋</div>
+      <div class="reel" id="r3">🔔</div>
+    </div>
+    <div class="result-text" id="result"></div>
+  </div>
 
-  <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
+  <!-- История -->
+  <div class="history-section">
+    <div class="section-title">История игр</div>
+    <div class="history-list" id="history">
+      <!-- записи добавятся через JS -->
+    </div>
+  </div>
 
-    const spinBtn = document.getElementById('spinBtn');
-    const profileBtn = document.getElementById('profileBtn');
-    const result = document.getElementById('result');
+  <!-- Модальное окно профиля -->
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">👤 Профиль</div>
+        <button class="close-btn" id="closeModal">&times;</button>
+      </div>
+      <div class="profile-row">
+        <span class="profile-label">Имя</span>
+        <span class="profile-value" id="profileName">Пользователь</span>
+      </div>
+      <div class="profile-row">
+        <span class="profile-label">Баланс</span>
+        <span class="profile-value" id="profileBalance">0 монет</span>
+      </div>
+      <div class="profile-row mt-16 text-center">
+        <button class="btn btn-secondary" id="closeModalBtn">Закрыть</button>
+      </div>
+    </div>
+  </div>
 
-    spinBtn.onclick = () => {
-      tg.HapticFeedback.impactOccurred('light');
-      const win = Math.random() > 0.5;
-      result.textContent = win ? '🎉 Вы выиграли (демо)!' : '😢 Попробуйте ещё раз';
-      result.style.color = win ? 'green' : 'red';
-    };
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
 
-    profileBtn.onclick = () => {
-      tg.MainButton.text = 'Открыть профиль';
-      tg.MainButton.show();
-    };
+  // Элементы
+  const balanceEl = document.getElementById('balance');
+  const profileBalanceEl = document.getElementById('profileBalance');
+  const profileNameEl = document.getElementById('profileName');
+  const spinBtn = document.getElementById('spinBtn');
+  const profileBtn = document.getElementById('profileBtn');
+  const resultEl = document.getElementById('result');
+  const historyList = document.getElementById('history');
+  const overlay = document.getElementById('overlay');
+  const closeModal = document.getElementById('closeModal');
+  const closeModalBtn = document.getElementById('closeModalBtn');
 
-    tg.MainButton.onClick(() => {
-      tg.sendData('profile');
-      tg.MainButton.hide();
-    });
-  </script>
+  const reels = [
+    document.getElementById('r1'),
+    document.getElementById('r2'),
+    document.getElementById('r3')
+  ];
+
+  const emojis = ['🍒', '🍋', '🍊', '🍇', '🔔', '⭐', '7️⃣'];
+
+  // Начальный баланс (демо)
+  let balance = 1000;
+  let isSpinning = false;
+
+  // Имя пользователя из Telegram (если есть)
+  const tgUser = tg.initDataUnsafe?.user;
+  if (tgUser) {
+    profileNameEl.textContent = tgUser.first_name || 'Пользователь';
+  }
+
+  // Обновить баланс на экране
+  function updateBalance() {
+    balanceEl.textContent = balance.toLocaleString() + ' монет';
+    profileBalanceEl.textContent = balance.toLocaleString() + ' монет';
+  }
+
+  // Добавить запись в историю
+  function addHistory(amount, type) {
+    const item = document.createElement('div');
+    item.className = `history-item ${type}`;
+    const now = new Date();
+    const time = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const sign = type === 'win' ? '+' : '−';
+    item.innerHTML = `
+      <span>${time}</span>
+      <span class="history-amount">${sign}${amount.toLocaleString()}</span>
+    `;
+    historyList.prepend(item);
+    // Оставляем только последние 10
+    if (historyList.children.length > 10) {
+      historyList.removeChild(historyList.lastChild);
+    }
+  }
+
+  // Крутить барабаны
+  spinBtn.addEventListener('click', () => {
+    if (isSpinning) return;
+    if (balance < 10) {
+      resultEl.textContent = 'Недостаточно монет 😢';
+      resultEl.className = 'result-text lose';
+      setTimeout(() => { resultEl.textContent = ''; }, 2000);
+      return;
+    }
+
+    isSpinning = true;
+    spinBtn.disabled = true;
+    spinBtn.textContent = 'Крутится...';
+    resultEl.textContent = '';
+    resultEl.className = 'result-text';
+
+    // Вибрация телефона
+    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+
+    // Анимация барабанов
+    reels.forEach(r => r.classList.add('spinning'));
+
+    // Останавливаем барабаны по очереди
+    setTimeout(() => { reels[0].classList.remove('spinning'); }, 500);
+    setTimeout(() => { reels[1].classList.remove('spinning'); }, 900);
+    setTimeout(() => {
+      reels[2].classList.remove('spinning');
+      finishSpin();
+    }, 1300);
+  });
+
+  function finishSpin() {
+    const r1 = emojis[Math.floor(Math.random() * emojis.length)];
+    const r2 = emojis[Math.floor(Math.random() * emojis.length)];
+    const r3 = emojis[Math.floor(Math.random() * emojis.length)];
+
+    reels[0].textContent = r1;
+    reels[1].textContent = r2;
+    reels[2].textContent = r3;
+
+    const win = (r1 === r2 && r2 === r3);
+    const prize = win ? 50 : -10;
+
+    balance += prize;
+    updateBalance();
+
+    if (win) {
+      resultEl.textContent = `🎉 Выигрыш +${prize}!`;
+      resultEl.className = 'result-text win';
+      addHistory(prize, 'win');
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    } else {
+      resultEl.textContent = `😢 Проигрыш ${prize > 0 ? '+' : ''}${prize}`;
+      resultEl.className = 'result-text lose';
+      addHistory(Math.abs(prize), 'lose');
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+    }
+
+    isSpinning = false;
+    spinBtn.disabled = false;
+    spinBtn.textContent = 'Крутить';
+
+    // Сообщаем боту о результате (опционально)
+    // tg.sendData(JSON.stringify({ type: 'spin', result: win ? 'win' : 'lose', prize }));
+  }
+
+  // Открыть профиль
+  profileBtn.addEventListener('click', () => {
+    overlay.classList.add('open');
+  });
+
+  // Закрыть профиль
+  function closeProfile() {
+    overlay.classList.remove('open');
+  }
+  closeModal.addEventListener('click', closeProfile);
+  closeModalBtn.addEventListener('click', closeProfile);
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeProfile();
+  });
+
+  // Инициализация
+  updateBalance();
+</script>
+
 </body>
 </html>
